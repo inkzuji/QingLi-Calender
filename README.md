@@ -3,7 +3,7 @@
 清历是一款 macOS 14+ 农历应用，可在桌面窗口和菜单栏查看公历、农历、传统节日、二十四节气以及中国法定放假和调休补班信息。应用不读取系统日历。桌面窗口打开或最小化时显示 Dock 图标，关闭窗口后仅保留菜单栏图标。
 
 <p align="center">
-  <img src="docs/screenshots/qingli-calendar.png" alt="清历 1.1.2 菜单栏月历截图" width="436">
+  <img src="screenshots/qingli-calendar.png" alt="清历 1.1.2 菜单栏月历截图" width="436">
 </p>
 
 清历 1.1.2 菜单栏月历实拍（浅色外观，2026 年 10 月）。
