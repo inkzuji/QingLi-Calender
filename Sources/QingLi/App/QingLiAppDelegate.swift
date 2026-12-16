@@ -13,9 +13,14 @@ final class QingLiAppDelegate: NSObject, NSApplicationDelegate {
         reopenDesktop = reopen
         NotificationCenter.default.addObserver(self, selector: #selector(desktopWillClose(_:)),
                                                 name: NSWindow.willCloseNotification, object: window)
-        NSApp.applicationIconImage = QingLiIcon.application
+        updateDockIcon(day: navigation.today.day)
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
+    }
+
+    func updateDockIcon(day: Int) {
+        guard desktopWindow != nil else { return }
+        NSApp.applicationIconImage = CalendarIconRenderer.dock(day: day)
     }
 
     @objc private func desktopWillClose(_ notification: Notification) {

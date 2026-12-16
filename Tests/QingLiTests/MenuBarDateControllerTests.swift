@@ -8,6 +8,39 @@ import QingLiCore
 
 @MainActor
 final class MenuBarDateControllerTests: XCTestCase {
+    func testDayChangePublishesFirstOfNextMonth() async {
+        let center = NotificationCenter()
+        var dates = [CivilDate(year: 2026, month: 12, day: 31), CivilDate(year: 2027, month: 1, day: 1)].makeIterator()
+        let controller = MenuBarDateController(currentDate: { dates.next() ?? QingLiSupportedDates.today() },
+                                               notificationCenter: center, workspaceNotificationCenter: NotificationCenter())
+        XCTAssertEqual(controller.today.day, 31)
+        let changed = expectation(description: "跨年后图标日期更新为 1")
+        let observation = controller.$today.dropFirst().sink { date in
+            XCTAssertEqual(date, CivilDate(year: 2027, month: 1, day: 1))
+            changed.fulfill()
+        }
+        center.post(name: .NSCalendarDayChanged, object: nil)
+        await fulfillment(of: [changed], timeout: 1)
+        withExtendedLifetime(observation) {}
+    }
+
+    #if SWIFT_PACKAGE
+    func testDynamicIconSizesAndDates() async throws {
+        var days = Set<Data>()
+        for day in 1...31 {
+            let image = CalendarIconRenderer.menuBar(day: day)
+            XCTAssertEqual(image.size, NSSize(width: 22, height: 22))
+            XCTAssertEqual(image.representations.map(\.pixelsWide).sorted(), [22, 44])
+            XCTAssertFalse(image.isTemplate)
+            days.insert(try XCTUnwrap(image.tiffRepresentation))
+        }
+        XCTAssertEqual(days.count, 31)
+        let dock = CalendarIconRenderer.dock(day: 1)
+        XCTAssertEqual(dock.representations.map(\.pixelsWide).sorted(), [512, 1024])
+        XCTAssertNotEqual(dock.tiffRepresentation, CalendarIconRenderer.dock(day: 31).tiffRepresentation)
+    }
+    #endif
+
     func testBackgroundNotificationsRefreshOnMainThread() async {
         let notifications: [(Notification.Name, Bool)] = [
             (.NSCalendarDayChanged, false),
