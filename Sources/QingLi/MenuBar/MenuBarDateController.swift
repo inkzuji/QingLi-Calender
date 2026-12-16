@@ -4,14 +4,14 @@ import QingLiCore
 
 @MainActor
 final class MenuBarDateController: NSObject, ObservableObject {
-    @Published private(set) var day: Int
+    @Published private(set) var today: CivilDate
     private var midnightTimer: Timer?
 
     init(
         notificationCenter: NotificationCenter = .default,
         workspaceNotificationCenter: NotificationCenter = NSWorkspace.shared.notificationCenter
     ) {
-        day = CivilDate(Date())?.day ?? 1
+        today = QingLiSupportedDates.today()
         super.init()
         notificationCenter.addObserver(self, selector: #selector(handleRefreshNotification(_:)), name: .NSCalendarDayChanged, object: nil)
         notificationCenter.addObserver(self, selector: #selector(handleRefreshNotification(_:)), name: .NSSystemClockDidChange, object: nil)
@@ -33,13 +33,13 @@ final class MenuBarDateController: NSObject, ObservableObject {
     }
 
     @objc private func refresh() {
-        day = CivilDate(Date())?.day ?? 1
+        today = QingLiSupportedDates.today()
         scheduleMidnightRefresh()
     }
 
     private func scheduleMidnightRefresh() {
         midnightTimer?.invalidate()
-        let calendar = Calendar.current
+        let calendar = Calendar.qingLiGregorian
         let nextDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date())) ?? Date().addingTimeInterval(86_400)
         let timer = Timer(fireAt: nextDay.addingTimeInterval(0.1), interval: 0, target: self, selector: #selector(refresh), userInfo: nil, repeats: false)
         RunLoop.main.add(timer, forMode: .common)

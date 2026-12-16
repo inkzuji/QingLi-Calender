@@ -1,7 +1,9 @@
 import Foundation
 import QingLiCore
 import XCTest
+#if SWIFT_PACKAGE
 @testable import QingLi
+#endif
 
 @MainActor
 final class HolidayDataControllerTests: XCTestCase {

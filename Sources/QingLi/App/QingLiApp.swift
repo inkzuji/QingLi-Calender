@@ -56,21 +56,22 @@ struct QingLiApp: App {
     var body: some Scene {
         Window("清历", id: DesktopNavigation.windowID) {
             DesktopCalendarView(navigation: navigation, holidayData: holidayData, appDelegate: appDelegate)
+                .onReceive(menuBarDate.$today) { navigation.refreshToday($0) }
         }
         .defaultSize(width: 1200, height: 865)
         .windowResizability(.contentMinSize)
         .windowStyle(.hiddenTitleBar)
 
         MenuBarExtra {
-            QingLiCalendarView(holidayData: holidayData)
+            QingLiCalendarView(holidayData: holidayData, dateController: menuBarDate)
         } label: {
             Label {
-                Text("\(menuBarDate.day)")
+                Text("\(menuBarDate.today.day)")
             } icon: {
                 Image(nsImage: Self.menuBarIcon)
                     .renderingMode(.original)
             }
-            .accessibilityLabel("清历，\(menuBarDate.day)日")
+            .accessibilityLabel("清历，\(menuBarDate.today.day)日")
         }
         .menuBarExtraStyle(.window)
     }

@@ -12,7 +12,7 @@ public struct CivilDate: Codable, Hashable, Comparable, Identifiable, Sendable, 
         self.day = day
     }
 
-    public init?(_ date: Date, calendar: Calendar = .autoupdatingCurrent) {
+    public init?(_ date: Date, calendar: Calendar = .qingLiGregorian) {
         let components = calendar.dateComponents([.year, .month, .day], from: date)
         guard let year = components.year, let month = components.month, let day = components.day else {
             return nil
@@ -30,7 +30,7 @@ public struct CivilDate: Codable, Hashable, Comparable, Identifiable, Sendable, 
         (lhs.year, lhs.month, lhs.day) < (rhs.year, rhs.month, rhs.day)
     }
 
-    public func date(in calendar: Calendar = .autoupdatingCurrent) -> Date? {
+    public func date(in calendar: Calendar = .qingLiGregorian) -> Date? {
         var components = DateComponents()
         components.year = year
         components.month = month
@@ -43,6 +43,7 @@ public extension Calendar {
     static var qingLiGregorian: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = Locale(identifier: "zh_CN")
+        calendar.timeZone = .autoupdatingCurrent
         calendar.firstWeekday = 2
         calendar.minimumDaysInFirstWeek = 4
         return calendar

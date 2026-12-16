@@ -33,7 +33,7 @@ struct QingLiCalendarView: View {
     private let supportedRange = QingLiSupportedDates.range
 
     @State private var today: CivilDate
-    @State private var displayedMonth: CivilDate
+    let dateController: MenuBarDateController
     @State private var selectedDate: CivilDate
     @State private var isMonthPickerPresented = false
     @State private var isMonthTitleHovered = false
@@ -41,15 +41,15 @@ struct QingLiCalendarView: View {
     @State private var isQuitButtonHovered = false
     @FocusState private var focusedTarget: FocusTarget?
 
-    init(holidayData: HolidayDataController) {
+    init(holidayData: HolidayDataController, dateController: MenuBarDateController) {
+        self.dateController = dateController
         self.holidayData = holidayData
-        let today = CivilDate(Date()) ?? CivilDate(year: 2026, month: 1, day: 1)
+        let today = dateController.today
         _today = State(initialValue: today)
-        _displayedMonth = State(initialValue: today)
         _selectedDate = State(initialValue: today)
     }
 
-    private var month: CalendarMonth { engine.month(containing: displayedMonth) }
+    private var month: CalendarMonth { engine.month(containing: selectedDate) }
     private var palette: QingLiPalette { QingLiPalette(colorScheme: colorScheme) }
 
     var body: some View {
@@ -71,13 +71,10 @@ struct QingLiCalendarView: View {
 
             if isMonthPickerPresented {
                 MonthPicker(
-                    displayedMonth: $displayedMonth,
-                    selectedDate: $selectedDate,
+                    displayedMonth: selectedDate,
                     isPresented: $isMonthPickerPresented,
                     palette: palette,
-                    onSelectionCommitted: { date in
-                        focusedTarget = .day(date)
-                    }
+                    onSelectionCommitted: select
                 )
                 .padding(.horizontal, 24)
                 .padding(.top, 69)
@@ -116,11 +113,10 @@ struct QingLiCalendarView: View {
                 dismiss()
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
-            refreshToday()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            refreshToday()
+        .onReceive(dateController.$today) { newToday in
+            guard newToday != today else { return }
+            if selectedDate == today { select(newToday) }
+            today = newToday
         }
     }
 
@@ -129,7 +125,7 @@ struct QingLiCalendarView: View {
             Button {
                 isMonthPickerPresented.toggle()
             } label: {
-                Text(verbatim: "\(displayedMonth.year)年\(displayedMonth.month)月")
+                Text(verbatim: "\(selectedDate.year)年\(selectedDate.month)月")
                     .font(.system(size: 21.6, weight: .semibold))
                     .tracking(-0.675)
                     .foregroundStyle(isMonthTitleHovered ? palette.blue : palette.ink)
@@ -229,7 +225,7 @@ struct QingLiCalendarView: View {
             return .handled
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(displayedMonth.year)年\(displayedMonth.month)月月历")
+        .accessibilityLabel("\(selectedDate.year)年\(selectedDate.month)月月历")
     }
 
     private var compactDetail: some View {
@@ -268,15 +264,11 @@ struct QingLiCalendarView: View {
     private func select(_ date: CivilDate) {
         guard isAllowed(date) else { return }
         selectedDate = date
-        if date.year != displayedMonth.year || date.month != displayedMonth.month {
-            displayedMonth = date
-        }
         focusedTarget = .day(date)
     }
 
     private func changeMonth(by value: Int) {
         guard let date = engine.addingMonths(value, to: selectedDate, limitedTo: supportedRange) else { return }
-        displayedMonth = date
         selectedDate = date
         isMonthPickerPresented = false
         focusedTarget = .day(date)
@@ -288,7 +280,6 @@ struct QingLiCalendarView: View {
     }
 
     private func returnToToday() {
-        displayedMonth = today
         selectedDate = today
         isMonthPickerPresented = false
         focusedTarget = .day(today)
@@ -296,24 +287,15 @@ struct QingLiCalendarView: View {
 
     private func canChangeMonth(by value: Int) -> Bool {
         if value < 0 {
-            return displayedMonth.year > supportedRange.lowerBound.year || displayedMonth.month > supportedRange.lowerBound.month
+            return selectedDate.year > supportedRange.lowerBound.year || selectedDate.month > supportedRange.lowerBound.month
         }
-        return displayedMonth.year < supportedRange.upperBound.year || displayedMonth.month < supportedRange.upperBound.month
+        return selectedDate.year < supportedRange.upperBound.year || selectedDate.month < supportedRange.upperBound.month
     }
 
     private func isAllowed(_ date: CivilDate) -> Bool {
         supportedRange.contains(date)
     }
 
-    private func refreshToday() {
-        guard let newToday = CivilDate(Date()), newToday != today else { return }
-        let wasShowingToday = selectedDate == today
-        today = newToday
-        if wasShowingToday {
-            displayedMonth = newToday
-            selectedDate = newToday
-        }
-    }
 }
 
 private struct CalendarDayButton: View {

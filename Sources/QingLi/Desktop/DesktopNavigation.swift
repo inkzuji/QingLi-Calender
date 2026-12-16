@@ -23,21 +23,32 @@ final class DesktopNavigation: ObservableObject {
     }
 
     static let windowID = "qingli-desktop"
-    static var today: CivilDate {
-        let range = QingLiSupportedDates.range
-        let date = CivilDate(Date(), calendar: .qingLiGregorian) ?? range.lowerBound
-        return min(max(date, range.lowerBound), range.upperBound)
-    }
-
     @Published var page: Page = .calendar
     @Published var mode: CalendarMode = .year
-    @Published var displayedMonth = today
-    @Published var selectedDate = today
-    @Published var overviewYear = today.year
+    @Published private(set) var today: CivilDate
+    @Published private(set) var selectedDate: CivilDate
+    @Published var overviewYear: Int
+
+    init(today: CivilDate = QingLiSupportedDates.today()) {
+        self.today = today
+        selectedDate = today
+        overviewYear = today.year
+    }
+
+    func refreshToday(_ date: CivilDate) {
+        guard date != today else { return }
+        if selectedDate == today { selectedDate = date }
+        if overviewYear == today.year && date.year != today.year { overviewYear = date.year }
+        today = date
+    }
+
+    func changeMonth(by amount: Int) {
+        guard let date = CalendarEngine().addingMonths(amount, to: selectedDate, limitedTo: QingLiSupportedDates.range) else { return }
+        selectedDate = date
+    }
 
     func select(_ date: CivilDate) {
         selectedDate = date
-        displayedMonth = date
         mode = .month
         page = .calendar
     }

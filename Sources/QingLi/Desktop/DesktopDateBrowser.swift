@@ -8,13 +8,13 @@ struct DesktopDateBrowser: View {
     let palette: DesktopPalette
 
     @Environment(\.colorScheme) private var colorScheme
-    @State private var today = DesktopNavigation.today
+    private var today: CivilDate { navigation.today }
     @State private var showsMonthPicker = false
     private let engine = CalendarEngine()
     private let range = QingLiSupportedDates.range
     private let weekdays = ["一", "二", "三", "四", "五", "六", "日"]
 
-    private var month: CivilDate { navigation.displayedMonth }
+    private var month: CivilDate { navigation.selectedDate }
     private var selection: CivilDate { navigation.selectedDate }
 
     var body: some View {
@@ -49,12 +49,6 @@ struct DesktopDateBrowser: View {
             }
             .id(navigation.mode)
         }
-        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
-            today = DesktopNavigation.today
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            today = DesktopNavigation.today
-        }
     }
 
     private func yearView(columns: Int) -> some View {
@@ -65,10 +59,10 @@ struct DesktopDateBrowser: View {
                     .tracking(-0.9)
                 Spacer()
                 HStack(spacing: 5) {
-                    Button("上一年") { changeMonth(by: -12) }
+                    Button("上一年") { navigation.changeMonth(by: -12) }
                         .disabled(month.year <= range.lowerBound.year)
-                    Button("今年") { changeMonth(by: (today.year - month.year) * 12) }
-                    Button("下一年") { changeMonth(by: 12) }
+                    Button("今年") { navigation.changeMonth(by: (today.year - month.year) * 12) }
+                    Button("下一年") { navigation.changeMonth(by: 12) }
                         .disabled(month.year >= range.upperBound.year)
                 }
                 .buttonStyle(DesktopOutlineButtonStyle(palette: palette))
@@ -154,10 +148,10 @@ struct DesktopDateBrowser: View {
                     .font(.system(size: 23, weight: .semibold))
                 Spacer()
                 HStack(spacing: 5) {
-                    Button("上一月") { changeMonth(by: -1) }
+                    Button("上一月") { navigation.changeMonth(by: -1) }
                         .disabled(month.year == range.lowerBound.year && month.month == 1)
                     Button("今天") { navigation.select(today) }
-                    Button("下一月") { changeMonth(by: 1) }
+                    Button("下一月") { navigation.changeMonth(by: 1) }
                         .disabled(month.year == range.upperBound.year && month.month == 12)
                 }
                 .buttonStyle(DesktopOutlineButtonStyle(palette: palette))
@@ -180,8 +174,7 @@ struct DesktopDateBrowser: View {
                 .buttonStyle(DesktopOutlineButtonStyle(palette: palette))
                 .popover(isPresented: $showsMonthPicker, arrowEdge: .bottom) {
                     MonthPicker(
-                        displayedMonth: $navigation.displayedMonth,
-                        selectedDate: $navigation.selectedDate,
+                        displayedMonth: month,
                         isPresented: $showsMonthPicker,
                         palette: QingLiPalette(colorScheme: colorScheme),
                         onSelectionCommitted: { navigation.select($0) }
@@ -320,14 +313,6 @@ struct DesktopDateBrowser: View {
 
     private func gridColumns(_ count: Int, spacing: CGFloat = 0) -> [GridItem] {
         Array(repeating: GridItem(.flexible(minimum: 0), spacing: spacing), count: count)
-    }
-
-    private func changeMonth(by amount: Int) {
-        guard let date = engine.addingMonths(amount, to: month, limitedTo: range) else { return }
-        navigation.displayedMonth = date
-        if navigation.mode == .month {
-            navigation.selectedDate = date
-        }
     }
 
     private func isWeekend(_ date: CivilDate) -> Bool {

@@ -16,7 +16,7 @@ let package = Package(
         .target(
             name: "QingLiCore",
             dependencies: [.product(name: "LunarCore", package: "lunarcore-swift")],
-            resources: [.process("Resources")]
+            resources: [.copy("Resources/Holidays")]
         ),
         .executableTarget(
             name: "QingLi",
@@ -24,6 +24,7 @@ let package = Package(
             exclude: ["Info.plist", "QingLi.entitlements", "Assets.xcassets"]
         ),
         .executableTarget(name: "QingLiWidgetExtension", dependencies: ["QingLiCore"], exclude: ["Info.plist", "QingLiWidgetExtension.entitlements"]),
+        .testTarget(name: "QingLiTests", dependencies: ["QingLi", "QingLiCore"], exclude: ["Info.plist"]),
         .testTarget(name: "QingLiCoreTests", dependencies: ["QingLiCore"], exclude: ["Info.plist"])
     ]
 )

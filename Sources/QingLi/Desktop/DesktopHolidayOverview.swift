@@ -9,7 +9,7 @@ struct DesktopHolidayOverview: View {
 
     private var year: Int { navigation.overviewYear }
     private var years: [Int] {
-        let today = DesktopNavigation.today.year
+        let today = navigation.today.year
         return Array(Set(holidayData.dataset.coveredYears + [today, min(today + 1, QingLiSupportedDates.range.upperBound.year), year])).sorted()
     }
 

@@ -255,20 +255,78 @@ enum HolidayICSParser {
         }
         var years = Set(dates.map(\.year))
         var ranges = [ClosedRange<Int>]()
+        // dates 已排除 DTEND，重复实例的最后一天相对起点偏移 count - 1 天。
+        func include(_ date: CivilDate) {
+            let last = lastYear(from: date, dayOffset: dates.count - 1)
+            years.formUnion(date.year...max(date.year, last))
+        }
         for field in fields["RDATE", default: []] + fields["RECURRENCE-ID", default: []] {
-            for value in field.value.split(whereSeparator: { $0 == "," || $0 == "/" }) {
-                if let year = referenceYear(of: String(value), parameters: field.parameters) { years.insert(year) }
+            for value in field.value.split(separator: ",") {
+                let property = Property(name: field.name, parameters: field.parameters, value: String(value))
+                if let date = try? eventDate(property) {
+                    include(date.civilDate)
+                } else {
+                    ranges.append(1...9999)
+                }
             }
         }
         for field in fields["RRULE", default: []] + fields["EXRULE", default: []] {
-            let rule = field.value.uppercased().split(separator: ";")
-            let until = rule.first { $0.hasPrefix("UNTIL=") }
-                .flatMap { referenceYear(of: String($0.dropFirst("UNTIL=".count))) }
-            // 未知截止时间的重复安排可能影响源内任意后续候选年份。
-            let last = until.map { $0 + end.year - start.year } ?? (rule.contains("COUNT=1") ? end.year : 9999)
-            ranges.append(start.year...max(end.year, last))
+            let parts = field.value.uppercased().split(separator: ";", omittingEmptySubsequences: false)
+            let limits = parts.filter { $0.hasPrefix("UNTIL=") }
+            let until = limits.count == 1 ? try? eventDate(Property(
+                name: "UNTIL", parameters: [:], value: String(limits[0].dropFirst(6))
+            )).civilDate : nil
+            if !includeSimpleRule(parts, start: start, until: until, include: include) {
+                // 复杂规则或超出计算预算时，仅用明确的截止日期缩小拒绝范围。
+                let last = until.map { lastYear(from: $0, dayOffset: dates.count - 1) } ?? 9999
+                ranges.append(start.year...max(end.year, last))
+            }
         }
         return UnsupportedRecurrence(years: years, ranges: ranges)
+    }
+
+    private static func lastYear(from start: CivilDate, dayOffset: Int) -> Int {
+        guard dayOffset > 0, let date = start.date(in: shanghaiCalendar),
+              let last = shanghaiCalendar.date(byAdding: .day, value: dayOffset, to: date) else { return start.year }
+        return min(9999, shanghaiCalendar.component(.year, from: last))
+    }
+
+    private static func includeSimpleRule(
+        _ parts: [Substring], start: CivilDate, until: CivilDate?, include: (CivilDate) -> Void
+    ) -> Bool {
+        var options = [Substring: Substring]()
+        for part in parts {
+            let pair = part.split(separator: "=", omittingEmptySubsequences: false)
+            guard pair.count == 2, ["FREQ", "INTERVAL", "COUNT", "UNTIL"].contains(pair[0]),
+                  options.updateValue(pair[1], forKey: pair[0]) == nil else { return false }
+        }
+        guard let interval = Int(options["INTERVAL"] ?? "1"), interval > 0,
+              let count = Int(options["COUNT"] ?? "2147483647"), count > 0,
+              options["UNTIL"] == nil || until != nil,
+              options["COUNT"] != nil || until != nil,
+              let origin = start.date(in: shanghaiCalendar) else { return false }
+        let unit: Calendar.Component
+        switch options["FREQ"] {
+        case "DAILY": unit = .day
+        case "WEEKLY": unit = .weekOfYear
+        case "MONTHLY": unit = .month
+        case "YEARLY": unit = .year
+        default: return false
+        }
+        var occurrences = 1
+        if count == 1 { return true }
+        // 从原始起点计算，避免 31 日或闰日被 Calendar 调整后带偏后续实例。
+        for index in 1...4096 {
+            guard interval <= 3_660_000 / index else { return false }
+            guard let instant = shanghaiCalendar.date(byAdding: unit, value: interval * index, to: origin),
+                  let date = CivilDate(instant, calendar: shanghaiCalendar) else { return false }
+            if date.year > 9999 || until.map({ date > $0 }) == true { return true }
+            if (unit == .month || unit == .year) && date.day != start.day { continue }
+            include(date)
+            occurrences += 1
+            if occurrences == count { return true }
+        }
+        return false
     }
 
     private static func referenceYear(of value: String, parameters: [String: String] = [:]) -> Int? {

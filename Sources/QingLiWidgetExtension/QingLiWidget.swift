@@ -40,13 +40,13 @@ struct QingLiTimelineProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<QingLiTimelineEntry>) -> Void) {
         let entry = currentEntry()
-        let calendar = Calendar.autoupdatingCurrent
+        let calendar = Calendar.qingLiGregorian
         let nextMidnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: entry.date)) ?? entry.date.addingTimeInterval(86_400)
         completion(Timeline(entries: [entry], policy: .after(nextMidnight)))
     }
 
     private func currentEntry(now: Date = .now) -> QingLiTimelineEntry {
-        QingLiTimelineEntry(date: now, today: CivilDate(now) ?? CivilDate(year: 2026, month: 1, day: 1))
+        QingLiTimelineEntry(date: now, today: QingLiSupportedDates.today(at: now))
     }
 }
 

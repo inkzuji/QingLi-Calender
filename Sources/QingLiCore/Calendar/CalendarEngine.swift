@@ -3,6 +3,11 @@ import Foundation
 public enum QingLiSupportedDates {
     public static let range = CivilDate(year: 1900, month: 1, day: 31)...CivilDate(year: 2100, month: 12, day: 31)
 
+    public static func today(at instant: Date = .now) -> CivilDate {
+        let date = CivilDate(instant) ?? range.lowerBound
+        return min(max(date, range.lowerBound), range.upperBound)
+    }
+
     public static func contains(_ date: CivilDate) -> Bool {
         range.contains(date)
     }

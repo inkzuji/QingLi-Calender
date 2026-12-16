@@ -34,7 +34,8 @@ targets:
       - path: Sources/QingLi
         excludes:
           - Info.plist
-      - path: Sources/QingLiCore/Resources
+      - path: Sources/QingLiCore/Resources/Holidays
+        type: folder
         buildPhase: resources
     info:
       path: Sources/QingLi/Info.plist
@@ -65,7 +66,8 @@ targets:
       - path: Sources/QingLiWidgetExtension
         excludes:
           - Info.plist
-      - path: Sources/QingLiCore/Resources
+      - path: Sources/QingLiCore/Resources/Holidays
+        type: folder
         buildPhase: resources
     info:
       path: Sources/QingLiWidgetExtension/Info.plist
@@ -93,7 +95,8 @@ targets:
       - path: Tests/QingLiCoreTests
         excludes:
           - Info.plist
-      - path: Sources/QingLiCore/Resources
+      - path: Sources/QingLiCore/Resources/Holidays
+        type: folder
         buildPhase: resources
     info:
       path: Tests/QingLiCoreTests/Info.plist
@@ -108,13 +111,18 @@ targets:
     type: bundle.unit-test
     platform: macOS
     sources:
+      - path: Sources/QingLi/Desktop/DesktopNavigation.swift
+      - path: Sources/QingLi/MenuBar/MenuBarDateController.swift
+      - path: Sources/QingLi/Subscription/HolidayDataController.swift
       - path: Tests/QingLiTests
         excludes:
           - Info.plist
     info:
       path: Tests/QingLiTests/Info.plist
     dependencies:
-      - target: QingLi
+      - target: QingLiCore
+      - package: LunarCore
+        product: LunarCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.qingli.app-tests

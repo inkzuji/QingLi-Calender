@@ -2,27 +2,25 @@ import SwiftUI
 import QingLiCore
 
 struct MonthPicker: View {
-    @Binding var displayedMonth: CivilDate
-    @Binding var selectedDate: CivilDate
+    let displayedMonth: CivilDate
     @Binding var isPresented: Bool
     let palette: QingLiPalette
     let onSelectionCommitted: (CivilDate) -> Void
+    private let range = QingLiSupportedDates.range
     @State private var year: Int
     @State private var yearText: String
     @FocusState private var isYearFieldFocused: Bool
 
     init(
-        displayedMonth: Binding<CivilDate>,
-        selectedDate: Binding<CivilDate>,
+        displayedMonth: CivilDate,
         isPresented: Binding<Bool>,
         palette: QingLiPalette,
         onSelectionCommitted: @escaping (CivilDate) -> Void
     ) {
-        _displayedMonth = displayedMonth
-        _selectedDate = selectedDate
+        self.displayedMonth = displayedMonth
         _isPresented = isPresented
-        _year = State(initialValue: displayedMonth.wrappedValue.year)
-        _yearText = State(initialValue: String(displayedMonth.wrappedValue.year))
+        _year = State(initialValue: displayedMonth.year)
+        _yearText = State(initialValue: String(displayedMonth.year))
         self.palette = palette
         self.onSelectionCommitted = onSelectionCommitted
     }
@@ -30,11 +28,11 @@ struct MonthPicker: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button { setYear(max(1900, year - 1)) } label: {
+                Button { setYear(year - 1) } label: {
                     Image(systemName: "chevron.left").frame(width: 29, height: 29)
                 }
                     .buttonStyle(QingLiIconButtonStyle(palette: palette))
-                    .disabled(year <= 1900)
+                    .disabled(year <= range.lowerBound.year)
                 Spacer()
                 HStack(spacing: 4) {
                     TextField("年份", text: $yearText)
@@ -45,7 +43,7 @@ struct MonthPicker: View {
                         .background(palette.hover, in: RoundedRectangle(cornerRadius: 5))
                         .focused($isYearFieldFocused)
                         .onChange(of: yearText) { _, value in
-                            if let candidate = Int(value) {
+                            if let candidate = QingLiSupportedDates.year(from: value) {
                                 year = candidate
                             }
                         }
@@ -62,11 +60,11 @@ struct MonthPicker: View {
                         .font(.system(size: 12.6, weight: .semibold))
                 }
                 Spacer()
-                Button { setYear(min(2100, year + 1)) } label: {
+                Button { setYear(year + 1) } label: {
                     Image(systemName: "chevron.right").frame(width: 29, height: 29)
                 }
                     .buttonStyle(QingLiIconButtonStyle(palette: palette))
-                    .disabled(year >= 2100)
+                    .disabled(year >= range.upperBound.year)
             }
             .padding(.bottom, 14)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 4), spacing: 7) {
@@ -91,7 +89,7 @@ struct MonthPicker: View {
                     .buttonStyle(.plain)
                 }
             }
-            Text("支持 1900 年 1 月 31 日至 2100 年 12 月 31 日")
+            Text(verbatim: "支持 \(range.lowerBound) 至 \(range.upperBound)")
                 .font(.system(size: 9))
                 .foregroundStyle(palette.muted)
                 .padding(.top, 14)
@@ -112,10 +110,8 @@ struct MonthPicker: View {
     private func choose(_ month: Int) {
         guard let selectedYear = parsedYear else { return }
         setYear(selectedYear)
-        let day = selectedYear == 1900 && month == 1 ? 31 : 1
-        let date = CivilDate(year: selectedYear, month: month, day: day)
-        displayedMonth = date
-        selectedDate = date
+        let first = CivilDate(year: selectedYear, month: month, day: 1)
+        let date = max(first, range.lowerBound)
         isPresented = false
         onSelectionCommitted(date)
     }

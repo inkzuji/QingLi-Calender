@@ -51,6 +51,32 @@ struct HolidaySubscriptionTests {
         #expect(years[1].totalsWereVerified)
     }
 
+    @Test("有限重复只拒绝实际覆盖的候选年", arguments: [
+        ("20240101", "FREQ=YEARLY;COUNT=2", [Int]()),
+        ("20261229", "FREQ=DAILY;COUNT=3", [Int]()),
+        ("20261220", "FREQ=WEEKLY;INTERVAL=2;COUNT=2", [2027]),
+        ("20261031", "FREQ=MONTHLY;COUNT=3", [2027]),
+        ("20240229", "FREQ=YEARLY;COUNT=2", [2028]),
+        ("20250208", "FREQ=YEARLY;INTERVAL=2;UNTIL=20270208", [2027]),
+        ("20260208", "FREQ=YEARLY;COUNT=2;BYMONTH=2", [2027, 2028]),
+        ("20260208", "FREQ=DAILY;COUNT=999999999999999999999", [2027, 2028])
+    ])
+    func finiteRecurrence(start: String, rule: String, rejected: [Int]) throws {
+        let events = completeEvents(year: 2027) + completeEvents(year: 2028)
+            + [event(start, "春节 补班", extra: ["RRULE:\(rule)"])]
+        let years = try HolidayICSParser.years(in: Data(calendar(events).utf8), startingAt: 2027)
+        #expect(years.map(\.year) == [2027, 2028])
+        #expect(years.filter { $0.failureReason != nil }.map(\.year) == rejected)
+    }
+
+    @Test("跨年重复日期沿用原事件天数且不包含结束日", arguments: ["20260209", "20260210"])
+    func repeatedDateDuration(end: String) throws {
+        let events = completeEvents(year: 2027) + completeEvents(year: 2028)
+            + [event("20260208", "春节 补班", end: end, extra: ["RDATE;VALUE=DATE:20261230,20261231"])]
+        let years = try HolidayICSParser.years(in: Data(calendar(events).utf8), startingAt: 2027)
+        #expect(years.filter { $0.failureReason != nil }.map(\.year) == (end == "20260210" ? [2027] : []))
+    }
+
     @Test("Apple 格式兼容，无天数的完整候选仍可导入")
     func parsesAppleFormatWithoutCounts() throws {
         let events = regularEvents(year: 2027).map {

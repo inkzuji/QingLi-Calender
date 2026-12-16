@@ -231,11 +231,10 @@ public struct HolidayCalendarUpdater: Sendable {
         var sources = currentDataset.yearSources
         for year in selectedYears { sources[year] = source }
         let records = currentDataset.records.filter { !selectedYears.contains($0.date.year) } + selected.flatMap(\.records)
-        let dataset = HolidayDataset(
-            revision: UUID().uuidString,
-            coveredYears: Set(currentDataset.coveredYears).union(selectedYears).sorted(),
+        let dataset = try HolidayDataset.effective(
+            years: Set(currentDataset.coveredYears).union(selectedYears).sorted(),
             records: records.sorted { $0.date < $1.date },
-            yearSources: sources,
+            sources: sources,
             lastUpdatedAt: importedAt
         )
         try HolidayDatasetValidator.validate(dataset)

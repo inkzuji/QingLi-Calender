@@ -6,6 +6,19 @@ import Testing
 struct QingLiCoreTests {
     private let engine = CalendarEngine()
 
+    @Test("默认日期按本地公历往返，显式历法仍可指定")
+    func localGregorianDate() throws {
+        let date = CivilDate(year: 2026, month: 12, day: 16)
+        let instant = try #require(date.date(in: .qingLiGregorian))
+        #expect(date.date() == instant)
+        #expect(CivilDate(instant) == date)
+        #expect(QingLiSupportedDates.today(at: instant) == date)
+        for id in [Calendar.Identifier.buddhist, .islamicCivil] {
+            let alternate = Calendar(identifier: id)
+            #expect(CivilDate(instant, calendar: alternate)?.year != date.year)
+        }
+    }
+
     @Test("月历始终为周一开始的 42 格")
     func monthGridHasSixWeeks() {
         let month = engine.month(containing: CivilDate(year: 2025, month: 3, day: 1))
@@ -109,10 +122,9 @@ struct QingLiCoreTests {
 
     @Test("国务院 2025、2026 节假日与调休数据完整")
     func holidayDataset() throws {
-        let provider = try HolidayProvider()
+        let provider = try HolidayProvider(store: MemoryHolidayStore())
         #expect(provider.isCovered(year: 2025))
         #expect(provider.isCovered(year: 2026))
-        #expect(!provider.isCovered(year: 2027))
         #expect(provider.holiday(on: CivilDate(year: 2025, month: 1, day: 26))?.kind == .adjustedWorkday)
         #expect(provider.holiday(on: CivilDate(year: 2025, month: 10, day: 6))?.kind == .holiday)
         #expect(provider.holiday(on: CivilDate(year: 2026, month: 2, day: 28))?.kind == .adjustedWorkday)
@@ -132,8 +144,8 @@ struct QingLiCoreTests {
     }
 
     @Test("同日的法定节假日和传统节日均保留在详情")
-    func overlappingEventsAreRetained() {
-        let service = QingLiDateService()
+    func overlappingEventsAreRetained() throws {
+        let service = QingLiDateService(holidayProvider: try HolidayProvider(store: MemoryHolidayStore()))
         let information = service.information(for: CivilDate(year: 2025, month: 10, day: 6))
         #expect(information.festival == "中秋节")
         #expect(information.holiday?.kind == .holiday)
@@ -142,8 +154,8 @@ struct QingLiCoreTests {
     }
 
     @Test("日历格事件按休班、节日、节气、农历排序")
-    func gridEventPriority() {
-        let service = QingLiDateService()
+    func gridEventPriority() throws {
+        let service = QingLiDateService(holidayProvider: try HolidayProvider(store: MemoryHolidayStore()))
         let serviceWithoutHoliday = QingLiDateService(holidayProvider: EmptyHolidayProvider())
         #expect(service.information(for: CivilDate(year: 2025, month: 10, day: 6)).popupGridLabel == "放假")
         #expect(service.information(for: CivilDate(year: 2025, month: 1, day: 26)).popupGridLabel == "补班")
@@ -158,8 +170,8 @@ struct QingLiCoreTests {
     }
 
     @Test("日期格只在真实节日当天显示节日名称")
-    func gridFestivalUsesActualFestivalDate() {
-        let service = QingLiDateService()
+    func gridFestivalUsesActualFestivalDate() throws {
+        let service = QingLiDateService(holidayProvider: try HolidayProvider(store: MemoryHolidayStore()))
         let holidayStart = service.information(for: CivilDate(year: 2026, month: 2, day: 15))
         let newYearsEve = service.information(for: CivilDate(year: 2026, month: 2, day: 16))
         let springFestival = service.information(for: CivilDate(year: 2026, month: 2, day: 17))
@@ -259,9 +271,28 @@ private struct FailingHolidayMetadataStore: HolidayUpdateMetadataStoring {
 
 @Suite("iCloud 节假日日历更新")
 struct ICloudHolidayCalendarUpdateTests {
+    // 这些用例模拟首次导入 2027 年，不能随应用内置年份增加而改变起点。
+    private func baselineBefore2027() -> HolidayDataset {
+        let years = [2025, 2026]
+        return HolidayDataset(
+            version: "2026.1", coveredYears: years,
+            notices: years.map { year in
+                HolidayNotice(
+                    year: year,
+                    title: "\(year) 年测试节假日安排",
+                    publishedAt: "\(year - 1)-12-01",
+                    sourceURL: ICloudHolidayCalendarUpdater.calendarURL
+                )
+            },
+            records: years.map { year in
+                HolidayRecord(date: CivilDate(year: year, month: 1, day: 1), name: "元旦", kind: .holiday)
+            }
+        )
+    }
+
     @Test("解析 ICS 放假区间、补班和同日重叠节日")
     func parsesCalendarAndAppliesFirstMissingYear() async throws {
-        let existing = try HolidayProvider().holidayDataset
+        let existing = baselineBefore2027()
         let response = HolidayHTTPResponse(
             url: ICloudHolidayCalendarUpdater.calendarURL,
             data: Data(complete2027Calendar.utf8),
@@ -289,7 +320,7 @@ struct ICloudHolidayCalendarUpdateTests {
 
     @Test("取消预览不会保存待导入数据")
     func cancellingPreviewLeavesStoredDatasetUntouched() async throws {
-        let existing = try HolidayProvider().holidayDataset
+        let existing = baselineBefore2027()
         let store = MemoryHolidayStore()
         try store.save(existing)
         let updater = ICloudHolidayCalendarUpdater(client: FixtureHTTPClient(response: HolidayHTTPResponse(
@@ -306,7 +337,7 @@ struct ICloudHolidayCalendarUpdateTests {
 
     @Test("更新状态写入失败时仍提交完整数据集")
     func metadataFailureDoesNotDiscardCommittedDataset() async throws {
-        let existing = try HolidayProvider().holidayDataset
+        let existing = baselineBefore2027()
         let store = MemoryHolidayStore()
         try store.save(existing)
         let updater = ICloudHolidayCalendarUpdater(client: FixtureHTTPClient(response: HolidayHTTPResponse(
@@ -324,7 +355,7 @@ struct ICloudHolidayCalendarUpdateTests {
 
     @Test("更新状态写入失败时仍可检查并生成预览")
     func metadataFailureDoesNotBlockPreparingUpdate() async throws {
-        let existing = try HolidayProvider().holidayDataset
+        let existing = baselineBefore2027()
         let updater = ICloudHolidayCalendarUpdater(client: FixtureHTTPClient(response: HolidayHTTPResponse(
             url: ICloudHolidayCalendarUpdater.calendarURL,
             data: Data(complete2027Calendar.utf8),
@@ -341,7 +372,7 @@ struct ICloudHolidayCalendarUpdateTests {
 
     @Test("缺少完整休班安排时不覆盖已有缓存且记录检查时间")
     func rejectsIncompleteCalendarWithoutOverwritingCache() async throws {
-        let existing = try HolidayProvider().holidayDataset
+        let existing = baselineBefore2027()
         let store = MemoryHolidayStore()
         try store.save(existing)
         let metadata = MemoryHolidayMetadataStore()
@@ -372,7 +403,7 @@ struct ICloudHolidayCalendarUpdateTests {
 
     @Test("非 iCloud 响应地址不会被导入")
     func rejectsUnexpectedCalendarSource() async throws {
-        let existing = try HolidayProvider().holidayDataset
+        let existing = baselineBefore2027()
         let updater = ICloudHolidayCalendarUpdater(client: FixtureHTTPClient(response: HolidayHTTPResponse(
             url: URL(string: "https://example.com/holidays/cn_zh.ics")!,
             data: Data(complete2027Calendar.utf8),
@@ -384,20 +415,22 @@ struct ICloudHolidayCalendarUpdateTests {
         }
     }
 
-    @Test("有效共享缓存优先于内置节假日数据")
+    @Test("旧版 iCloud 缓存优先于同年内置节假日数据")
     func cachedDatasetTakesPriority() throws {
-        let bundled = try HolidayProvider().holidayDataset
-        let cached = HolidayDataset(
-            version: "cached-test-version",
-            coveredYears: bundled.coveredYears,
-            notices: bundled.notices,
-            records: bundled.records
+        let cached = baselineBefore2027()
+        let bundled = HolidayDataset(
+            version: "bundled-test", coveredYears: [2026],
+            notices: [HolidayNotice(
+                year: 2026, title: "测试公告", publishedAt: "2025-11-01",
+                sourceURL: URL(string: "https://www.gov.cn/zhengce/zhengceku/content_2026.htm")!
+            )],
+            records: [HolidayRecord(date: CivilDate(year: 2026, month: 1, day: 2), name: "元旦", kind: .holiday)]
         )
-        let store = MemoryHolidayStore()
-        try store.save(cached)
 
-        let provider = try HolidayProvider(bundle: qingLiTestsBundle, store: store)
-        #expect(provider.holidayDataset.version == "cached-test-version")
+        let merged = try HolidayProvider.merge(cached: cached, bundled: bundled)
+        #expect(merged.version == cached.version)
+        #expect(merged.notices == cached.notices)
+        #expect(merged.records == cached.records)
     }
 
     private var complete2027Calendar: String {
@@ -466,13 +499,3 @@ struct ICloudHolidayCalendarUpdateTests {
         """
     }
 }
-
-private final class QingLiTestsBundleToken {}
-
-private let qingLiTestsBundle: Bundle = {
-    #if SWIFT_PACKAGE
-    return .module
-    #else
-    return Bundle(for: QingLiTestsBundleToken.self)
-    #endif
-}()

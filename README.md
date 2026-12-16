@@ -51,7 +51,11 @@ xcodegen generate --spec project.yml
 
 ## 节假日数据与隐私
 
-内置数据位于 `Sources/QingLiCore/Resources/holidays.json`，覆盖国务院通知所列的 2025、2026 年放假日与调休补班日；普通周末不在这份数据中。
+内置数据按年存放在 `Sources/QingLiCore/Resources/Holidays/`，目前包含 2025、2026 年国务院通知所列的放假日与调休补班日。普通周末无需录入。
+
+新增年份时，在该目录添加 `YYYY.json`。沿用已有文件格式，确保 `coveredYears` 只包含文件名对应的年份，`notices` 包含该年公告，`records` 按日期列出当年安排。应用和小组件自动加载目录中的年度文件。
+
+应用和小组件优先读取 App Group 中的 `holiday-dataset-v2.json`，必要时回退到旧版 `holiday-dataset.json`。用户确认导入的订阅按整年保留。新版内置公告会更新缓存里的旧版内置安排，并补齐缺失年份。某年文件损坏时，应用会记录错误并继续加载其他年份，已有的该年缓存仍可使用。测试会严格校验全部年度文件。读取时只在内存中合并，确认导入后才写入完整的 V2 数据。
 
 在桌面窗口的“节假日订阅”中，可选择 [lanceliao 中国节假日日历](https://github.com/lanceliao/china-holiday-calender) 或填写自定义中国节假日 ICS 地址。应用在你点击“检查更新”后下载当前选择的订阅，展示当年及后续年份的新增、修改和移除。确认保存时，所选年份的完整安排与来源一并写入 App Group，应用随后请求系统刷新小组件。
 
