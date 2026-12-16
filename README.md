@@ -39,15 +39,25 @@
 - macOS 14 或更高版本
 - Xcode 26.3 或更高版本
 - Swift 6
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen)（仅修改 target 或签名配置并重新生成工程时需要）
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen) 用于生成完整的 Xcode 工程
 
-使用 Xcode 打开 `QingLi.xcodeproj`，选择 `QingLi` scheme 后运行。首次使用节假日共享更新功能前，需要在 Signing & Capabilities 中为 App 和 Widget 选择当前登录的开发团队。
+### 首次构建
 
-工程默认使用 Bundle ID `com.qingli.app`、Widget Bundle ID `com.qingli.app.widget` 和 App Group `group.com.qingli.app`。如果这些标识无法注册到你的团队，请在 `project.yml`、两个 entitlements 文件以及 App/Widget 中的 App Group 常量里统一替换为自己的唯一标识，然后重新生成工程：
+克隆仓库后，在项目根目录执行以下命令。已安装 XcodeGen 时可以跳过第一行。
 
 ```sh
+brew install xcodegen
 xcodegen generate --spec project.yml
+open QingLi.xcodeproj
 ```
+
+在 Xcode 中选择 `QingLi` scheme 运行。首次使用节假日共享更新功能前，需要在 Signing & Capabilities 中为 App 和 Widget 选择当前登录的开发团队。
+
+### 维护工程
+
+`project.yml` 是 Xcode 工程配置的唯一来源。`QingLi.xcodeproj` 由 XcodeGen 生成，Git 会忽略它。新增、移动或删除源文件，以及拉取工程配置变更后，重新执行 `xcodegen generate --spec project.yml`。需要保留的目标、资源、依赖和签名配置请写入 `project.yml`，直接在 Xcode 中修改的工程设置可能在重新生成时丢失。
+
+工程默认使用 Bundle ID `com.qingli.app`、Widget Bundle ID `com.qingli.app.widget` 和 App Group `group.com.qingli.app`。如需更换标识，请同步更新 `project.yml`、两个 entitlements 文件和代码中的 App Group 常量，然后重新生成工程。
 
 ## 节假日数据与隐私
 
@@ -70,10 +80,16 @@ xcodegen generate --spec project.yml
 
 ## 验证
 
+直接运行 `swift test` 即可验证 SwiftPM 目标，无需生成 Xcode 工程。验证完整工程时执行以下命令。
+
 ```sh
-swift test
-xcodebuild -project QingLi.xcodeproj -scheme QingLi -configuration Debug build CODE_SIGNING_ALLOWED=NO
+xcodegen generate --spec project.yml
+xcodebuild test -project QingLi.xcodeproj -scheme QingLi -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
 ```
+
+## GitHub Actions 发布
+
+在 GitHub Actions 中手动运行「发布 Release」。工作流会检查并按需安装 XcodeGen，生成工程并运行单元测试。测试通过后，工作流构建 Release 应用、打包 ZIP，并按应用版本创建或更新 GitHub Release。
 
 ## 许可证
 

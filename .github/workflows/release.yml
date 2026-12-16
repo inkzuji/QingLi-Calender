@@ -16,6 +16,23 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v5
 
+      - name: 安装 XcodeGen 并生成工程
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+          xcodegen generate --spec project.yml
+
+      - name: 运行单元测试
+        run: |
+          xcodebuild test \
+            -project QingLi.xcodeproj \
+            -scheme QingLi \
+            -destination 'platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/QingLi-derived-data" \
+            CODE_SIGNING_ALLOWED=NO
+
       - name: 构建 Release 应用
         run: |
           xcodebuild \

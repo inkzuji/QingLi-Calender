@@ -14,6 +14,9 @@ dist/
 *.profraw
 *.profdata
 
+# XcodeGen 根据 project.yml 生成的工程
+/QingLi.xcodeproj/
+
 # Xcode / SwiftPM 本机状态
 xcuserdata/
 *.xcuserstate
