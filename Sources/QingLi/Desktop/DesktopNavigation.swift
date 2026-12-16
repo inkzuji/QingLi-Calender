@@ -24,7 +24,7 @@ final class DesktopNavigation: ObservableObject {
 
     static let windowID = "qingli-desktop"
     @Published var page: Page = .calendar
-    @Published var mode: CalendarMode = .year
+    @Published var mode: CalendarMode = .month
     @Published private(set) var today: CivilDate
     @Published private(set) var selectedDate: CivilDate
     @Published var overviewYear: Int
@@ -32,6 +32,11 @@ final class DesktopNavigation: ObservableObject {
     init(today: CivilDate = QingLiSupportedDates.today()) {
         self.today = today
         selectedDate = today
+        overviewYear = today.year
+    }
+
+    func resetForNextOpen() {
+        select(today)
         overviewYear = today.year
     }
 

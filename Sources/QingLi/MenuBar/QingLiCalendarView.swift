@@ -184,13 +184,17 @@ struct QingLiCalendarView: View {
             ForEach(["一", "二", "三", "四", "五", "六", "日"], id: \.self) { weekday in
                 Text(weekday)
                     .font(.system(size: 12.6))
-                    .foregroundStyle(palette.muted)
-                    .opacity(weekday == "六" || weekday == "日" ? 0.85 : 1)
+                    .foregroundStyle(weekday == "六" || weekday == "日" ? palette.holiday : palette.muted)
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel("星期\(weekday)")
             }
         }
         .frame(height: 31, alignment: .top)
+    }
+
+    private func isWeekend(_ date: CivilDate) -> Bool {
+        guard let value = date.date(in: engine.calendar) else { return false }
+        return engine.calendar.isDateInWeekend(value)
     }
 
     private var calendarGrid: some View {
@@ -201,6 +205,7 @@ struct QingLiCalendarView: View {
                 CalendarDayButton(
                     day: day,
                     information: information,
+                    isRestDay: information.holiday.map { $0.kind == .holiday } ?? isWeekend(day.date),
                     isToday: day.date == today,
                     isSelected: day.date == selectedDate,
                     palette: palette
@@ -302,6 +307,7 @@ private struct CalendarDayButton: View {
     @State private var isHovered = false
     let day: CalendarDay
     let information: DayInformation
+    let isRestDay: Bool
     let isToday: Bool
     let isSelected: Bool
     let palette: QingLiPalette
@@ -357,14 +363,12 @@ private struct CalendarDayButton: View {
 
     private var numberColor: Color {
         if isSelected { return .white }
-        return information.holiday?.kind == .holiday ? palette.holiday : palette.ink
+        return isRestDay ? palette.holiday : palette.ink
     }
 
     private var secondaryColor: Color {
         if isSelected { return .white }
-        if information.holiday?.kind == .holiday { return palette.holiday }
-        if information.holiday?.kind == .adjustedWorkday { return palette.blue }
-        return palette.muted
+        return isRestDay ? palette.holiday : palette.muted
     }
 
     private var markColor: Color {
@@ -382,6 +386,7 @@ private struct CalendarDayButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .opacity(isOutsideMonth && !isSelected ? palette.outsideMonthOpacity : 1)
             .background(background(configuration: configuration))
             .overlay {
                 if isSelected {
@@ -396,7 +401,6 @@ private struct CalendarDayButtonStyle: ButtonStyle {
                 }
             }
             .contentShape(RoundedRectangle(cornerRadius: 12))
-            .opacity(isOutsideMonth && !isSelected ? 0.62 : 1)
             .shadow(color: isSelected ? palette.blue.opacity(0.15) : .clear, radius: 3, y: 3)
     }
 

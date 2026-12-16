@@ -6,6 +6,7 @@ struct QingLiPalette {
     let blue: Color
     let selection: Color
     let holiday: Color
+    let outsideMonthOpacity = 0.5
     let holidayBackground: Color
     let line: Color
     let glass: Color

@@ -38,13 +38,13 @@ struct DesktopCalendarView: View {
         .navigationSplitViewStyle(.balanced)
         .foregroundStyle(palette.ink)
         .frame(minWidth: 760, minHeight: 560)
-        .onAppear {
-            let open = openWindow
-            appDelegate.reopenDesktop = {
-                NSApplication.shared.activate()
-                open(id: DesktopNavigation.windowID)
+        .background {
+            DesktopWindowReader { window in
+                let open = openWindow
+                appDelegate.attachDesktop(window, navigation: navigation) {
+                    open(id: DesktopNavigation.windowID)
+                }
             }
-            NSApplication.shared.activate()
         }
     }
 
@@ -144,5 +144,29 @@ struct DesktopCalendarView: View {
         }
         .padding(.horizontal, 28)
         .frame(height: 58)
+    }
+}
+
+// 只跟踪桌面场景自己的窗口，菜单栏弹窗和设置浮层不参与 Dock 切换。
+private struct DesktopWindowReader: NSViewRepresentable {
+    let attach: (NSWindow) -> Void
+
+    func makeNSView(context: Context) -> WindowView {
+        let view = WindowView()
+        view.attach = attach
+        return view
+    }
+
+    func updateNSView(_ view: WindowView, context: Context) {
+        view.attach = attach
+    }
+
+    final class WindowView: NSView {
+        var attach: ((NSWindow) -> Void)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let window { attach?(window) }
+        }
     }
 }

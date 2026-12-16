@@ -49,10 +49,6 @@ struct QingLiApp: App {
         return image
     }()
 
-    init() {
-        NSApplication.shared.setActivationPolicy(.accessory)
-    }
-
     var body: some Scene {
         Window("清历", id: DesktopNavigation.windowID) {
             DesktopCalendarView(navigation: navigation, holidayData: holidayData, appDelegate: appDelegate)

@@ -43,6 +43,24 @@ final class MenuBarDateControllerTests: XCTestCase {
 
 @MainActor
 final class DesktopNavigationTests: XCTestCase {
+    func testDesktopStartsAndReopensOnCurrentMonth() async {
+        let today = CivilDate(year: 2026, month: 12, day: 31)
+        let navigation = DesktopNavigation(today: today)
+        XCTAssertEqual(navigation.mode, .month)
+        XCTAssertEqual(navigation.selectedDate, today)
+        navigation.mode = .year
+        navigation.changeMonth(by: -12)
+        navigation.page = .subscription
+        navigation.overviewYear = 2023
+        let next = CivilDate(year: 2027, month: 1, day: 1)
+        navigation.refreshToday(next)
+        navigation.resetForNextOpen()
+        XCTAssertEqual(navigation.page, .calendar)
+        XCTAssertEqual(navigation.mode, .month)
+        XCTAssertEqual(navigation.selectedDate, next)
+        XCTAssertEqual(navigation.overviewYear, next.year)
+    }
+
     func testNewYearFollowsTodayButKeepsManualSelection() async {
         let last = CivilDate(year: 2026, month: 12, day: 31)
         let next = CivilDate(year: 2027, month: 1, day: 1)
