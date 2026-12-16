@@ -84,7 +84,8 @@ struct QingLiCalendarView: View {
         // 直接按最终尺寸排版，避免整体缩放在 1× 屏幕上使文字边缘发虚。
         .font(.system(size: 11.7))
         .foregroundStyle(palette.ink)
-        .frame(width: 436, height: 542, alignment: .top)
+        .frame(width: 436)
+        .fixedSize(horizontal: false, vertical: true)
         .background(palette.glass)
         .background(.ultraThinMaterial)
         .clipShape(panelShape)
@@ -200,7 +201,7 @@ struct QingLiCalendarView: View {
     private var calendarGrid: some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
         return LazyVGrid(columns: columns, spacing: 7) {
-            ForEach(month.days) { day in
+            ForEach(month.daysInMonthWeeks) { day in
                 let information = holidayData.dateService.information(for: day.date)
                 CalendarDayButton(
                     day: day,

@@ -33,6 +33,12 @@ public struct CalendarMonth: Hashable, Sendable {
     public let month: Int
     public let days: [CalendarDay]
 
+    /// 从月初所在周的周一到月末所在周的周日，去掉末尾整周的下月日期。
+    public var daysInMonthWeeks: ArraySlice<CalendarDay> {
+        guard let last = days.lastIndex(where: { $0.isInDisplayedMonth }) else { return [] }
+        return days.prefix((last / 7 + 1) * 7)
+    }
+
     public init(year: Int, month: Int, days: [CalendarDay]) {
         self.year = year
         self.month = month

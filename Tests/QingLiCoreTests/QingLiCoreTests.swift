@@ -19,6 +19,38 @@ struct QingLiCoreTests {
         }
     }
 
+    @Test("菜单栏十二月跨年只补到下一年首个周日")
+    func popupDecemberWeeks() {
+        let days = engine.month(containing: CivilDate(year: 2026, month: 12, day: 16)).daysInMonthWeeks
+        #expect(days.count == 35)
+        #expect(days.first?.date == CivilDate(year: 2026, month: 11, day: 30))
+        #expect(days.last?.date == CivilDate(year: 2027, month: 1, day: 3))
+    }
+
+    @Test("支持范围内每个月仅显示与当月相交的完整周")
+    func popupWeeksAcrossSupportedYears() throws {
+        let range = QingLiSupportedDates.range
+        let calendar = engine.calendar
+        var rowCounts = Set<Int>()
+        for year in range.lowerBound.year...range.upperBound.year {
+            for month in 1...12 {
+                let first = CivilDate(year: year, month: month, day: 1)
+                let start = try #require(first.date(in: calendar))
+                let count = try #require(calendar.range(of: .day, in: .month, for: start)?.count)
+                let days = engine.month(containing: first).daysInMonthWeeks
+                let monday = try #require(days.first?.date.date(in: calendar))
+                let sunday = try #require(days.last?.date.date(in: calendar))
+                #expect(calendar.component(.weekday, from: monday) == 2)
+                #expect(calendar.component(.weekday, from: sunday) == 1)
+                #expect(days.count.isMultiple(of: 7))
+                #expect(days.suffix(7).contains { $0.isInDisplayedMonth })
+                #expect(days.filter { $0.isInDisplayedMonth }.map { $0.date.day } == Array(1...count))
+                rowCounts.insert(days.count / 7)
+            }
+        }
+        #expect(rowCounts == [4, 5, 6])
+    }
+
     @Test("月历始终为周一开始的 42 格")
     func monthGridHasSixWeeks() {
         let month = engine.month(containing: CivilDate(year: 2025, month: 3, day: 1))
