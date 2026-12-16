@@ -21,7 +21,8 @@ let package = Package(
         .executableTarget(
             name: "QingLi",
             dependencies: ["QingLiCore"],
-            exclude: ["Info.plist", "QingLi.entitlements", "Assets.xcassets"]
+            exclude: ["Info.plist", "QingLi.entitlements"],
+            resources: [.copy("Assets.xcassets")]
         ),
         .executableTarget(name: "QingLiWidgetExtension", dependencies: ["QingLiCore"], exclude: ["Info.plist", "QingLiWidgetExtension.entitlements"]),
         .testTarget(name: "QingLiTests", dependencies: ["QingLi", "QingLiCore"], exclude: ["Info.plist"]),

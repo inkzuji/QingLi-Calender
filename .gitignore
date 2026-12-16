@@ -6,6 +6,10 @@ dist/
 *.dSYM/
 *.xcarchive/
 *.xcresult
+*.xcresult.zip
+*.dSYM.zip
+*.xcarchive.zip
+*.xcbuilddata/
 /build/
 *.profraw
 *.profdata
@@ -14,6 +18,9 @@ dist/
 xcuserdata/
 *.xcuserstate
 *.xcactivitylog
+*.xccheckout
+*.xcscmblueprint
+*.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
 .swiftpm/
 
 # 自动化测试临时文件
@@ -21,6 +28,10 @@ xcuserdata/
 
 # macOS / 编辑器临时文件
 .DS_Store
+._*
+*.swo
+*.orig
+*.rej
 *.log
 *.swp
 *~
@@ -43,6 +54,8 @@ Secrets.xcconfig
 # 发布产物
 release/
 /QingLi-*.zip
+/*.app.zip
+/清历-*.zip
 /*.dmg
 /*.pkg
 
@@ -55,6 +68,7 @@ release/
 /.idea/
 /.vscode/
 /.claude/settings.local.json
+/.xcodegen/
 
 # 本地设计文档、图标源稿和交互原型
 /docs/

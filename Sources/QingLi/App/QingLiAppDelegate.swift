@@ -13,6 +13,7 @@ final class QingLiAppDelegate: NSObject, NSApplicationDelegate {
         reopenDesktop = reopen
         NotificationCenter.default.addObserver(self, selector: #selector(desktopWillClose(_:)),
                                                 name: NSWindow.willCloseNotification, object: window)
+        NSApp.applicationIconImage = QingLiIcon.application
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
     }
